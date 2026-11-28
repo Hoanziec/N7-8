@@ -1,0 +1,14 @@
+<?php require_once __DIR__.'/config/db.php';
+$total=(int)$pdo->query("SELECT COUNT(*) FROM reports")->fetchColumn();$pending=(int)$pdo->query("SELECT COUNT(*) FROM reports WHERE status='pending'")->fetchColumn();$done=(int)$pdo->query("SELECT COUNT(*) FROM reports WHERE status='resolved'")->fetchColumn();
+$byType=$pdo->query("SELECT waste_type,COUNT(*) total FROM reports GROUP BY waste_type ORDER BY total DESC")->fetchAll();
+$byStatus=$pdo->query("SELECT status,COUNT(*) total FROM reports GROUP BY status")->fetchAll();
+$byMonth=$pdo->query("SELECT DATE_FORMAT(created_at,'%Y-%m') month,COUNT(*) total FROM reports WHERE created_at>=DATE_SUB(CURDATE(),INTERVAL 6 MONTH) GROUP BY month ORDER BY month")->fetchAll();
+?>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thống kê – GreenSort</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/chart.js"></script></head><body><?php include 'partials/nav.php'; ?><main class="container page"><div class="title"><h1>Thống kê báo cáo rác</h1><p>Dữ liệu được tổng hợp trực tiếp từ các báo cáo đã gửi.</p></div><div class="stats"><div class="stat"><b><?=$total?></b>Tổng báo cáo</div><div class="stat"><b><?=$pending?></b>Chưa xử lý</div><div class="stat"><b><?=$done?></b>Đã xử lý</div></div><div class="chart-grid"><div class="chart"><h3>Báo cáo theo loại rác</h3><canvas id="typeChart"></canvas></div><div class="chart"><h3>Tỷ lệ trạng thái</h3><canvas id="statusChart"></canvas></div><div class="chart wide"><h3>Số báo cáo theo tháng (6 tháng gần nhất)</h3><canvas id="monthChart"></canvas></div></div></main><?php include 'partials/footer.php'; ?><script>
+const types=<?=json_encode(array_column($byType,'waste_type'),JSON_UNESCAPED_UNICODE)?>,typeVals=<?=json_encode(array_map('intval',array_column($byType,'total')))?>;
+const statuses=<?=json_encode(array_map(fn($x)=>$x['status']==='resolved'?'Đã xử lý':'Chưa xử lý',$byStatus),JSON_UNESCAPED_UNICODE)?>,statusVals=<?=json_encode(array_map('intval',array_column($byStatus,'total')))?>;
+const months=<?=json_encode(array_column($byMonth,'month'))?>,monthVals=<?=json_encode(array_map('intval',array_column($byMonth,'total')))?>;
+new Chart(document.getElementById('typeChart'),{type:'bar',data:{labels:types,datasets:[{label:'Số báo cáo',data:typeVals}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('statusChart'),{type:'doughnut',data:{labels:statuses,datasets:[{data:statusVals}]},options:{responsive:true}});
+new Chart(document.getElementById('monthChart'),{type:'line',data:{labels:months,datasets:[{label:'Báo cáo',data:monthVals,tension:.3,fill:true}]},options:{responsive:true}});
+</script></body></html>

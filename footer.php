@@ -1,0 +1,1 @@
+<footer>GreenSort AI – Hỗ trợ nhận diện và phân loại rác</footer>
